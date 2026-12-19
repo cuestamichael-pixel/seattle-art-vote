@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seattle office artwork vote</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="A ranked-choice ballot for choosing artwork for four office floors. Voters enter their name, practice and floors, then drag thumbnails of suggested artists, photographers and HoS artworks into order of preference and submit. A separate results view tallies points, first-choice votes and every ballot for review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--panel:light-dark(#f2f3f5,#1c1f24);--ink:light-dark(#14161a,#eceef1);--mute:light-dark(#5d636c,#a3a9b2);--line:light-dark(#d9dce1,#2e333a);--acc:light-dark(#1d4ed8,#7aa2ff);--acc-ink:light-dark(#fff,#0b1020)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:600}
+main{max-width:1040px;margin:0 auto;padding:0 20px 64px}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{background:var(--acc);color:var(--acc-ink);border:0;border-radius:8px;padding:12px 22px;min-height:44px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+header .in{max-width:1040px;margin:0 auto;padding:36px 20px 28px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(30px,5vw,44px)}
+header p{margin:8px 0 0;color:var(--mute);max-width:60ch}
+.steps{display:flex;gap:8px;font-size:14px;color:var(--mute)}
+.steps span{padding:6px 12px;border-radius:99px;border:1px solid var(--line)}
+.steps span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header><div class="in">
+  <div>
+    <h1 id="title">Seattle office artwork vote</h1>
+    <p id="lede">Help choose the artists, photographers and HoS artworks for floors 36 to 39. It takes about three minutes.</p>
+  </div>
+  <div class="steps" id="steps"><span class="on">1 About you</span><span>2 Rank</span><span>3 Done</span></div>
+</div></header>
+
+<main>
+<style>
+section.view{display:none;padding-top:32px}
+section.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;max-width:640px}
+label.f{display:block;font-weight:500;margin:0 0 6px}
+input[type=text]{width:100%;font-size:16px;padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.field{margin-bottom:22px}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+.floors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.floors label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:600;font-size:18px;cursor:pointer}
+.floors input{width:18px;height:18px;accent-color:var(--acc)}
+.floors label:has(input:checked){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.err{color:#c62828;font-size:14px;min-height:20px;margin:8px 0}
+@media(max-width:460px){.floors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="view on" id="v-about">
+  <form class="card" id="aboutForm" novalidate>
+    <div class="field">
+      <label class="f" for="name">Your name</label>
+      <input type="text" id="name" autocomplete="name">
+    </div>
+    <div class="field">
+      <label class="f" for="practice">Practice you represent</label>
+      <input type="text" id="practice" placeholder="e.g. Life, Health, Employee Benefits">
+    </div>
+    <div class="field">
+      <span class="f" style="display:block;font-weight:500;margin-bottom:6px">Floors your practice occupies</span>
+      <div class="floors">
+        <label><input type="checkbox" id="fl36" value="36">36</label>
+        <label><input type="checkbox" id="fl37" value="37">37</label>
+        <label><input type="checkbox" id="fl38" value="38">38</label>
+        <label><input type="checkbox" id="fl39" value="39">39</label>
+      </div>
+      <p class="hint">You'll rank artists and photographers for these floors only. Everyone ranks the HoS artworks, since they'll run on every floor.</p>
+    </div>
+    <div class="err" id="aboutErr"></div>
+    <button class="btn" type="submit">Continue to ranking</button>
+  </form>
+</section>
+
+<style>
+.group{margin:0 0 40px}
+.group>h2{font-size:28px;margin-bottom:4px}
+.group>p{margin:0 0 18px;color:var(--mute)}
+.set{margin-bottom:26px}
+.set h3{font-size:18px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.set h3 small{font-weight:400;font-size:13px;color:var(--mute)}
+ol.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.rank li{display:grid;grid-template-columns:44px auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:8px 10px 8px 8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;touch-action:pan-y;cursor:grab}
+ol.rank li.sortable-ghost{opacity:.35}
+ol.rank li.sortable-chosen{border-color:var(--acc);cursor:grabbing}
+.num{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;font-weight:600;font-size:20px;background:var(--bg);border:1px solid var(--line)}
+li:first-child .num{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.thumbs{display:flex;gap:6px}
+.thumbs img{width:112px;height:80px;object-fit:cover;border-radius:6px;display:block;pointer-events:none}
+.nm{font-weight:600;font-size:17px}
+.nm small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.mv{display:flex;flex-direction:column;gap:4px}
+.mv button{width:40px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;line-height:1}
+.mv button:disabled{opacity:.3;cursor:default}
+.floorhead{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.floorhead b{font-size:15px;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 10px}
+.bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:14px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.bar .who{margin-right:auto;color:var(--mute);font-size:14px}
+@media(max-width:600px){.thumbs img{width:76px;height:56px}.thumbs img+img{display:none}ol.rank li{gap:10px}.nm{font-size:15px}}
+</style>
+<section class="view" id="v-rank">
+  <div id="rankBody"></div>
+  <div class="bar">
+    <span class="who" id="who"></span>
+    <button class="btn ghost" type="button" id="back">Back</button>
+    <button class="btn" type="button" id="submit">Submit my rankings</button>
+  </div>
+  <div class="err" id="rankErr"></div>
+</section>
+
+<style>
+.done{max-width:560px}
+.done h2{font-size:34px;margin-bottom:10px}
+.done p{color:var(--mute)}
+</style>
+<section class="view" id="v-done">
+  <div class="done">
+    <h2>Thanks, your vote is in.</h2>
+    <p id="doneMsg">We'll review everyone's rankings together and land on a final pick for each floor.</p>
+    <button class="btn ghost" type="button" id="edit">Change my rankings</button>
+  </div>
+</section>
+
+<style>
+.rhead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:20px}
+.rhead h2{font-size:32px}
+.kpis{display:flex;gap:28px;flex-wrap:wrap;margin:6px 0 28px}
+.kpis div b{display:block;font-size:34px;line-height:1.1}
+.kpis div span{font-size:14px;color:var(--mute)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px;margin-bottom:36px}
+.rbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.rbox h3{font-size:20px;margin-bottom:2px}
+.rbox .sub{font-size:13px;color:var(--mute);margin:0 0 14px}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px}
+.row img{width:52px;height:38px;object-fit:cover;border-radius:4px}
+.row .t{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.row .t b{font-weight:600}
+.row .t span{color:var(--mute);font-size:13px;white-space:nowrap}
+.track{height:10px;border-radius:5px;background:var(--bg);margin-top:5px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--mute);border-radius:5px}
+.row.lead .track i{background:var(--acc)}
+.empty{color:var(--mute);font-size:15px;margin:0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);white-space:nowrap}
+td ol{margin:0;padding-left:18px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+</style>
+<section class="view" id="v-results">
+  <div class="rhead">
+    <div><h2>Results</h2><p class="note" style="margin:4px 0 0">Points: first place earns one point per option ranked, last place earns 1. If someone votes twice, only their latest ballot counts.</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="refresh" type="button">Refresh</button><button class="btn ghost" id="copyCsv" type="button">Copy as CSV</button><a class="btn ghost" href="#" style="text-decoration:none;display:inline-flex;align-items:center">Back to ballot</a></div>
+  </div>
+  <div id="resStatus" class="empty">Loading ballots…</div>
+  <div id="resBody"></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script>
+{
+const ARTISTS=[
+ {id:"boilini",name:"Lauren Boilini",img:["artist-boilini"]},
+ {id:"cosley",name:"Kevin Cosley",img:["artist-cosley"]},
+ {id:"preciado",name:"Laura Viola Preciado",img:["artist-preciado"]},
+ {id:"simons",name:"Amy Simons",img:["artist-simons"]},
+ {id:"james",name:"Yellena James",img:["artist-james"]}];
+const PHOTOS=[
+ {id:"furlong",name:"John Furlong",img:["photo-furlong-1","photo-furlong-2"]},
+ {id:"rickenberger",name:"Scott Rickenberger",img:["photo-rickenberger-1","photo-rickenberger-2"]},
+ {id:"weyland",name:"Ingrid Weyland",img:["photo-weyland-1","photo-weyland-2"]}];
+const HOS=[
+ {id:"wood-currents",name:"Wood Currents",img:["hos-wood-currents"]},
+ {id:"forest",name:"Forest through the Trees",img:["hos-forest"]},
+ {id:"analog",name:"Analog Precision",img:["hos-analog"]},
+ {id:"data-gradients",name:"Data Gradients",img:["hos-data-gradients"]},
+ {id:"material-prints",name:"Material Prints",img:["hos-material-prints"]},
+ {id:"timber",name:"Timber Ideograms",img:["hos-timber"]}];
+const FLOORS=["36","37","38","39"];
+const BY={};[...ARTISTS,...PHOTOS,...HOS].forEach(o=>BY[o.id]=o);
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const src=n=>"img/"+n+".jpg";
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let state={view:"about",name:"",practice:"",floors:[],floorRanks:{},hos:null};
+// Paste the Web app URL from Google Apps Script between the quotes:
+const SCRIPT_URL="https://script.google.com/macros/s/AKfycbyuzF2gKIvfOe0innEQbseVv8o-SUlTydIRFXwGQXfRV5_tIJhRKtF-cQyS8W-tWFrZXw/exec";
+const LS="artvote-ballot";
+let ballots=[];
+
+// ---------- views ----------
+function show(v){
+  state.view=v;
+  document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
+  const idx={about:0,rank:1,done:2}[v];
+  $("steps").style.display=v==="results"?"none":"";
+  [...$("steps").children].forEach((s,i)=>s.classList.toggle("on",i===idx));
+  $("lede").textContent=v==="results"?"Organizer view of every submitted ballot.":"Help choose the artists, photographers and HoS artworks for floors 36 to 39. It takes about three minutes.";
+  window.scrollTo(0,0);
+}
+function route(){
+  if(location.hash==="#results"){show("results");startResults()}
+  else if(state.view==="results")show("about");
+}
+
+// ---------- step 1 ----------
+$("aboutForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=$("name").value.trim(),practice=$("practice").value.trim();
+  const floors=FLOORS.filter(f=>$("fl"+f).checked);
+  if(!name)return $("aboutErr").textContent="Please enter your name.";
+  if(!practice)return $("aboutErr").textContent="Please enter your practice.";
+  if(!floors.length)return $("aboutErr").textContent="Pick at least one floor.";
+  $("aboutErr").textContent="";
+  Object.assign(state,{name,practice,floors});
+  floors.forEach(f=>{if(!state.floorRanks[f])state.floorRanks[f]={artists:shuffle(ARTISTS.map(a=>a.id)),photographers:shuffle(PHOTOS.map(a=>a.id))}});
+  if(!state.hos)state.hos=shuffle(HOS.map(a=>a.id));
+  renderRank();show("rank");
+});
+
+// ---------- step 2 ----------
+function listHTML(key,ids,withSub){
+  return `<ol class="rank" data-key="${key}">${ids.map((id,i)=>{const o=BY[id];return `<li data-id="${id}">
+    <span class="num">${i+1}</span>
+    <span class="thumbs">${o.img.map(n=>`<img src="${src(n)}" alt="" loading="lazy">`).join("")}</span>
+    <span class="nm">${esc(o.name)}${withSub?`<small>${withSub}</small>`:""}</span>
+    <span class="mv"><button type="button" data-d="-1" aria-label="Move ${esc(o.name)} up">▲</button><button type="button" data-d="1" aria-label="Move ${esc(o.name)} down">▼</button></span>
+  </li>`}).join("")}</ol>`;
+}
+function renderRank(){
+  const multi=state.floors.length>1;
+  let h=`<div class="group"><h2>Artists and photographers</h2><p>Drag to reorder, or use the arrows. Put your favorite at the top.${multi?" You'll rank each of your floors separately.":""}</p>`;
+  state.floors.forEach(f=>{
+    const r=state.floorRanks[f];
+    h+=`<div class="set" style="margin-bottom:34px"><div class="floorhead"><b>Floor ${f}</b></div>
+      <div class="set"><h3>Artists <small>5 to rank</small></h3>${listHTML(f+"|artists",r.artists)}</div>
+      <div class="set"><h3>Photographers <small>3 to rank</small></h3>${listHTML(f+"|photographers",r.photographers,"Two sample works shown")}</div></div>`;
+  });
+  h+=`</div><div class="group"><h2>HoS artworks, all floors</h2><p>Smaller to medium framed works along the core, used on every floor.</p>${listHTML("hos",state.hos)}</div>`;
+  $("rankBody").innerHTML=h;
+  $("who").textContent=`${state.name} · ${state.practice} · Floor${state.floors.length>1?"s":""} ${state.floors.join(", ")}`;
+  document.querySelectorAll("ol.rank").forEach(ol=>{
+    if(window.Sortable)Sortable.create(ol,{animation:150,onEnd:()=>sync(ol)});
+  });
+}
+function sync(ol){
+  const ids=[...ol.children].map(li=>li.dataset.id),k=ol.dataset.key;
+  if(k==="hos")state.hos=ids;else{const[f,c]=k.split("|");state.floorRanks[f][c]=ids}
+  [...ol.children].forEach((li,i)=>{li.querySelector(".num").textContent=i+1;const b=li.querySelectorAll(".mv button");b[0].disabled=i===0;b[1].disabled=i===ol.children.length-1});
+}
+$("rankBody").addEventListener("click",e=>{
+  const b=e.target.closest(".mv button");if(!b)return;
+  const li=b.closest("li"),ol=li.parentElement,d=+b.dataset.d;
+  if(d<0&&li.previousElementSibling)ol.insertBefore(li,li.previousElementSibling);
+  else if(d>0&&li.nextElementSibling)ol.insertBefore(li.nextElementSibling,li);
+  sync(ol);b.focus();
+});
+$("back").addEventListener("click",()=>show("about"));
+$("submit").addEventListener("click",async()=>{
+  const btn=$("submit");$("rankErr").textContent="";
+  btn.disabled=true;btn.textContent="Submitting…";
+  const floorRanks={};state.floors.forEach(f=>floorRanks[f]=state.floorRanks[f]);
+  const ballot={name:state.name,practice:state.practice,floors:state.floors,floorRanks,hos:state.hos,submittedAt:new Date().toISOString()};
+  try{
+    const r=await fetch(SCRIPT_URL,{method:"POST",body:JSON.stringify(ballot)});
+    const j=await r.json();
+    if(!j.ok)throw 0;
+    try{localStorage.setItem(LS,JSON.stringify(ballot))}catch{}
+    show("done");
+  }catch(err){$("rankErr").textContent="Your vote didn't save. Check your connection and try again, or let the organizer know."}
+  btn.disabled=false;btn.textContent="Submit my rankings";
+});
+$("edit").addEventListener("click",()=>{renderRank();show("rank")});
+
+// ---------- results ----------
+function tally(items,lists){
+  const n=items.length,s={};items.forEach(o=>s[o.id]={o,pts:0,first:0,sum:0,c:0});
+  lists.forEach(l=>l.forEach((id,i)=>{const x=s[id];if(!x)return;x.pts+=n-i;x.sum+=i+1;x.c++;if(i===0)x.first++}));
+  return Object.values(s).sort((a,b)=>b.pts-a.pts||b.first-a.first);
+}
+function box(title,sub,items,lists){
+  if(!lists.length)return `<div class="rbox"><h3>${title}</h3><p class="sub">${sub}</p><p class="empty">No votes yet.</p></div>`;
+  const t=tally(items,lists),max=Math.max(...t.map(x=>x.pts),1);
+  return `<div class="rbox"><h3>${title}</h3><p class="sub">${sub} · ${lists.length} ballot${lists.length>1?"s":""}</p>${t.map((x,i)=>`
+   <div class="row${i===0&&x.pts>0?" lead":""}"><img src="${src(x.o.img[0])}" alt="">
+   <div><div class="t"><b>${esc(x.o.name)}</b><span>${x.pts} pts · ${x.first} first · avg ${x.c?(x.sum/x.c).toFixed(1):"–"}</span></div>
+   <div class="track"><i style="width:${(x.pts/max*100).toFixed(1)}%"></i></div></div></div>`).join("")}</div>`;
+}
+function renderResults(){
+  const n=ballots.length;
+  $("resStatus").textContent=n?"":"No ballots yet. Results will appear here as people vote.";
+  if(!n){$("resBody").innerHTML="";return}
+  let h=`<div class="kpis"><div><b>${n}</b><span>ballots</span></div>${FLOORS.map(f=>`<div><b>${ballots.filter(b=>(b.floors||[]).includes(f)).length}</b><span>floor ${f} voters</span></div>`).join("")}</div>`;
+  h+=`<h3 style="font-size:24px;margin-bottom:14px">HoS artworks, all floors</h3><div class="rgrid">${box("HoS artworks","Everyone voted",HOS,ballots.map(b=>b.hos||[]))}</div>`;
+  FLOORS.forEach(f=>{
+    const bs=ballots.filter(b=>b.floorRanks&&b.floorRanks[f]);
+    h+=`<h3 style="font-size:24px;margin-bottom:14px">Floor ${f}</h3><div class="rgrid">${box("Artists","Floor "+f,ARTISTS,bs.map(b=>b.floorRanks[f].artists||[]))}${box("Photographers","Floor "+f,PHOTOS,bs.map(b=>b.floorRanks[f].photographers||[]))}</div>`;
+  });
+  const nm=ids=>`<ol>${(ids||[]).map(id=>`<li>${esc(BY[id]?.name||id)}</li>`).join("")}</ol>`;
+  h+=`<h3 style="font-size:24px;margin-bottom:14px">Every ballot</h3><div class="scroll"><table><thead><tr><th>Name</th><th>Practice</th><th>Floor</th><th>Artists</th><th>Photographers</th><th>HoS artworks</th><th>Submitted</th></tr></thead><tbody>`;
+  ballots.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).forEach(b=>{
+    (b.floors||[]).forEach((f,i)=>{const r=(b.floorRanks||{})[f]||{};
+      h+=`<tr><td>${i?"":esc(b.name)}</td><td>${i?"":esc(b.practice)}</td><td>${esc(f)}</td><td>${nm(r.artists)}</td><td>${nm(r.photographers)}</td><td>${i?"":nm(b.hos)}</td><td>${i?"":esc(b.submittedAt?new Date(b.submittedAt).toLocaleString():"")}</td></tr>`});
+  });
+  h+=`</tbody></table></div>`;
+  $("resBody").innerHTML=h;
+}
+async function startResults(){
+  let key="";try{key=sessionStorage.getItem("artvote-key")||""}catch{}
+  if(!key){$("resStatus").textContent="";$("resBody").innerHTML=`<form id="keyForm" class="card"><label class="f" for="orgKey">Organizer key</label><input type="text" id="orgKey" autocomplete="off"><div class="err" id="keyErr"></div><button class="btn" type="submit">Show results</button></form>`;
+    $("keyForm").addEventListener("submit",e=>{e.preventDefault();const k=$("orgKey").value.trim();if(!k)return;try{sessionStorage.setItem("artvote-key",k)}catch{}loadResults(k)});return}
+  loadResults(key);
+}
+async function loadResults(key){
+  $("resStatus").textContent="Loading ballots…";
+  try{
+    const r=await fetch(SCRIPT_URL+"?key="+encodeURIComponent(key));const j=await r.json();
+    if(j.error){try{sessionStorage.removeItem("artvote-key")}catch{}$("resStatus").textContent="That key didn't work.";$("resBody").innerHTML="";setTimeout(startResults,1200);return}
+    // keep each person's latest ballot (matched by name)
+    const latest={};(j.ballots||[]).forEach(b=>{const k=String(b.name||"").trim().toLowerCase();if(!latest[k]||String(b.submittedAt)>String(latest[k].submittedAt))latest[k]=b});
+    ballots=Object.values(latest);renderResults();
+  }catch{$("resStatus").textContent="Couldn't reach the results. Check the Web app URL in the page.";}
+}
+$("refresh").addEventListener("click",()=>startResults());
+$("copyCsv").addEventListener("click",async e=>{
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',rows=[["Name","Practice","Floor","Category","Rank","Choice","Submitted"]];
+  ballots.forEach(b=>{
+    (b.floors||[]).forEach(f=>{const r=(b.floorRanks||{})[f]||{};
+      [["Artists",r.artists],["Photographers",r.photographers]].forEach(([c,ids])=>(ids||[]).forEach((id,i)=>rows.push([b.name,b.practice,f,c,i+1,BY[id]?.name||id,b.submittedAt])))});
+    (b.hos||[]).forEach((id,i)=>rows.push([b.name,b.practice,"All","HoS artworks",i+1,BY[id]?.name||id,b.submittedAt]));
+  });
+  try{await navigator.clipboard.writeText(rows.map(r=>r.map(q).join(",")).join("\n"));e.target.textContent="Copied"}catch{e.target.textContent="Copy blocked"}
+  setTimeout(()=>e.target.textContent="Copy as CSV",2000);
+});
+
+// ---------- boot ----------
+try{const b=JSON.parse(localStorage.getItem(LS)||"null");
+  if(b){Object.assign(state,{name:b.name,practice:b.practice,floors:[...b.floors],floorRanks:b.floorRanks||{},hos:[...(b.hos||[])]});
+    $("name").value=b.name;$("practice").value=b.practice;FLOORS.forEach(f=>$("fl"+f).checked=b.floors.includes(f));
+    if(location.hash!=="#results"){show("done");$("doneMsg").textContent="You've already voted. You can change your rankings any time before the review."}}}catch{}
+addEventListener("hashchange",route);
+route();
+}
+</script>
+</body>
+</html>
